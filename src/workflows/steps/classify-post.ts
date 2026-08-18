@@ -64,6 +64,11 @@ Custom fields (ACF), which may be inconsistently typed across posts:
 ${JSON.stringify(post.acf, null, 2)}`;
 }
 
+// Same-provider fallback first (cheaper/faster, absorbs rate limits or a
+// degraded sonnet-5), then a cross-provider fallback so classification
+// survives a full Anthropic outage, not just one model's issues.
+const FALLBACK_MODELS = ["anthropic/claude-haiku-4.5", "openai/gpt-5.6-sol"];
+
 export async function classifyPost(
   post: MessyWpPost,
 ): Promise<ClassifyPostResult> {
@@ -73,6 +78,9 @@ export async function classifyPost(
     model: "anthropic/claude-sonnet-5",
     schema: classifySchema,
     prompt: buildPrompt(post),
+    providerOptions: {
+      gateway: { models: FALLBACK_MODELS },
+    },
   });
 
   return object;
