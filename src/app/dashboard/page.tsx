@@ -1,5 +1,7 @@
 import { auth } from "@clerk/nextjs/server";
 import { CreateOrganization } from "@clerk/nextjs";
+import { listSitesForOrg } from "@/db/queries";
+import { connectSite } from "./actions";
 
 export default async function DashboardPage() {
   const { orgId, orgSlug } = await auth();
@@ -19,6 +21,8 @@ export default async function DashboardPage() {
     );
   }
 
+  const orgSites = await listSitesForOrg(orgId);
+
   return (
     <main className="mx-auto w-full max-w-6xl flex-1 px-6 py-10 md:px-10">
       <header className="border-b border-white/10 pb-6">
@@ -30,14 +34,68 @@ export default async function DashboardPage() {
         </h1>
       </header>
 
-      <section className="mt-10 rounded-2xl border border-dashed border-white/15 bg-white/5 p-8 text-center">
-        <p className="text-sm text-slate-300">
-          No connected sites or migration jobs yet for this workspace.
-        </p>
-        <p className="mt-1 text-xs text-slate-500">
-          Job and audit persistence, and the &quot;connect a WordPress
-          site&quot; flow, are the next milestones.
-        </p>
+      <section className="mt-10 grid gap-8 md:grid-cols-[1fr_1.4fr]">
+        <form
+          action={connectSite}
+          className="flex flex-col gap-4 rounded-2xl border border-white/10 bg-white/5 p-6"
+        >
+          <h2 className="text-lg font-semibold text-white">
+            Connect a WordPress site
+          </h2>
+          <label className="flex flex-col gap-1 text-sm text-slate-300">
+            Site name
+            <input
+              name="name"
+              required
+              placeholder="Acme Blog"
+              className="rounded-lg border border-white/10 bg-slate-950 px-3 py-2 text-sm text-white placeholder:text-slate-500 focus:border-violet-400 focus:outline-none"
+            />
+          </label>
+          <label className="flex flex-col gap-1 text-sm text-slate-300">
+            WordPress URL
+            <input
+              name="wpUrl"
+              required
+              type="url"
+              placeholder="https://acme.com"
+              className="rounded-lg border border-white/10 bg-slate-950 px-3 py-2 text-sm text-white placeholder:text-slate-500 focus:border-violet-400 focus:outline-none"
+            />
+          </label>
+          <button
+            type="submit"
+            className="mt-2 rounded-full bg-violet-400 px-4 py-2 text-sm font-semibold text-slate-950 transition hover:bg-violet-300"
+          >
+            Connect site
+          </button>
+        </form>
+
+        <div className="rounded-2xl border border-white/10 bg-white/5 p-6">
+          <h2 className="text-lg font-semibold text-white">
+            Connected sites
+          </h2>
+          {orgSites.length === 0 ? (
+            <p className="mt-4 text-sm text-slate-400">
+              No connected sites yet for this workspace. Connect one to start
+              a migration.
+            </p>
+          ) : (
+            <ul className="mt-4 flex flex-col gap-3">
+              {orgSites.map((site) => (
+                <li
+                  key={site.id}
+                  className="rounded-xl border border-white/10 bg-slate-950/60 p-4"
+                >
+                  <p className="font-medium text-white">{site.name}</p>
+                  <p className="text-sm text-slate-400">{site.wpUrl}</p>
+                </li>
+              ))}
+            </ul>
+          )}
+          <p className="mt-6 text-xs text-slate-500">
+            Migration jobs, live progress, and the review queue are the next
+            milestone, built on top of these connected sites.
+          </p>
+        </div>
       </section>
     </main>
   );
