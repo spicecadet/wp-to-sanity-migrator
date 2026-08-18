@@ -1,7 +1,21 @@
 import { auth } from "@clerk/nextjs/server";
 import { CreateOrganization } from "@clerk/nextjs";
-import { listSitesForOrg } from "@/db/queries";
+import {
+  listJobsForOrg,
+  listNeedsReviewForOrg,
+  listSitesForOrg,
+} from "@/db/queries";
 import { connectSite } from "./actions";
+import { StartMigrationButton } from "./start-migration-button";
+import { ReviewItem } from "./review-item";
+
+const jobStatusLabel: Record<string, string> = {
+  queued: "Queued",
+  running: "Running",
+  paused: "Paused",
+  completed: "Completed",
+  failed: "Failed",
+};
 
 export default async function DashboardPage() {
   const { orgId, orgSlug } = await auth();
@@ -21,7 +35,11 @@ export default async function DashboardPage() {
     );
   }
 
-  const orgSites = await listSitesForOrg(orgId);
+  const [orgSites, jobs, needsReview] = await Promise.all([
+    listSitesForOrg(orgId),
+    listJobsForOrg(orgId),
+    listNeedsReviewForOrg(orgId),
+  ]);
 
   return (
     <main className="mx-auto w-full max-w-6xl flex-1 px-6 py-10 md:px-10">
@@ -83,19 +101,74 @@ export default async function DashboardPage() {
               {orgSites.map((site) => (
                 <li
                   key={site.id}
-                  className="rounded-xl border border-white/10 bg-slate-950/60 p-4"
+                  className="flex items-center justify-between gap-4 rounded-xl border border-white/10 bg-slate-950/60 p-4"
                 >
-                  <p className="font-medium text-white">{site.name}</p>
-                  <p className="text-sm text-slate-400">{site.wpUrl}</p>
+                  <div>
+                    <p className="font-medium text-white">{site.name}</p>
+                    <p className="text-sm text-slate-400">{site.wpUrl}</p>
+                  </div>
+                  <StartMigrationButton siteId={site.id} />
                 </li>
               ))}
             </ul>
           )}
           <p className="mt-6 text-xs text-slate-500">
-            Migration jobs, live progress, and the review queue are the next
-            milestone, built on top of these connected sites.
+            Migrations run against seeded &quot;messy WordPress&quot; fixture
+            content until a real site connection is wired in.
           </p>
         </div>
+      </section>
+
+      <section className="mt-10 rounded-2xl border border-white/10 bg-white/5 p-6">
+        <h2 className="text-lg font-semibold text-white">Migration jobs</h2>
+        {jobs.length === 0 ? (
+          <p className="mt-4 text-sm text-slate-400">
+            No migration jobs yet. Start one from a connected site above.
+          </p>
+        ) : (
+          <ul className="mt-4 flex flex-col gap-3">
+            {jobs.map((job) => (
+              <li
+                key={job.id}
+                className="rounded-xl border border-white/10 bg-slate-950/60 p-4"
+              >
+                <div className="flex items-center justify-between gap-4">
+                  <p className="font-medium text-white">{job.siteName}</p>
+                  <span className="rounded-full border border-violet-400/30 bg-violet-400/10 px-3 py-1 text-xs font-medium uppercase tracking-[0.1em] text-violet-200">
+                    {jobStatusLabel[job.status] ?? job.status}
+                  </span>
+                </div>
+                <p className="mt-2 text-sm text-slate-400">
+                  {job.totalPosts} posts processed &middot;{" "}
+                  {job.migratedCount} auto-migrated &middot; {job.reviewCount}{" "}
+                  need review
+                </p>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <section className="mt-10 rounded-2xl border border-white/10 bg-white/5 p-6">
+        <h2 className="text-lg font-semibold text-white">Needs review</h2>
+        {needsReview.length === 0 ? (
+          <p className="mt-4 text-sm text-slate-400">
+            Nothing pending review right now.
+          </p>
+        ) : (
+          <ul className="mt-4 flex flex-col gap-3">
+            {needsReview.map((record) => (
+              <ReviewItem
+                key={record.id}
+                postRecordId={record.id}
+                title={record.title}
+                confidence={record.confidence}
+                issues={record.issues}
+                transformedContent={record.transformedContent}
+              />
+            ))}
+          </ul>
+        )}
       </section>
     </main>
   );
