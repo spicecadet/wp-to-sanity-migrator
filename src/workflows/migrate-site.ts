@@ -45,6 +45,8 @@ export async function migrateSiteWorkflow(
         if (passesThreshold) {
           const writeResult = await writeToSanity({
             post,
+            orgId,
+            siteId,
             portableText: classified.portableText,
             media: media.resolved,
           });
@@ -93,6 +95,8 @@ export async function migrateSiteWorkflow(
         if (decision.decision !== "rejected") {
           writeResult = await writeToSanity({
             post,
+            orgId,
+            siteId,
             portableText:
               decision.decision === "edited"
                 ? decision.content

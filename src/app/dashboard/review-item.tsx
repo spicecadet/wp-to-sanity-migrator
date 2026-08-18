@@ -2,12 +2,14 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { BeforeAfter } from "./before-after";
 
 type ReviewItemProps = {
   postRecordId: string;
   title: string;
   confidence: number | null;
   issues: string[];
+  originalHtml: string | null;
   transformedContent: unknown;
 };
 
@@ -16,6 +18,7 @@ export function ReviewItem({
   title,
   confidence,
   issues,
+  originalHtml,
   transformedContent,
 }: ReviewItemProps) {
   const router = useRouter();
@@ -74,6 +77,11 @@ export function ReviewItem({
           ))}
         </ul>
       )}
+
+      <BeforeAfter
+        originalHtml={originalHtml}
+        transformedContent={transformedContent}
+      />
 
       {editing ? (
         <textarea

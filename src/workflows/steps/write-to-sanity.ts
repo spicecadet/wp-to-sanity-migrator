@@ -6,6 +6,8 @@ export type WriteToSanityResult = { written: boolean; reason?: string };
 
 export async function writeToSanity(input: {
   post: MessyWpPost;
+  orgId: string;
+  siteId: string;
   // AI-classified content matches ClassifyPostResult["portableText"], but a
   // human-edited submission from the review UI can't be type-guaranteed to
   // match that shape, so this accepts either.
@@ -26,7 +28,7 @@ export async function writeToSanity(input: {
     projectId,
     dataset,
     token,
-    apiVersion: "2025-01-01",
+    apiVersion: "2025-02-19",
     useCdn: false,
   });
 
@@ -36,6 +38,9 @@ export async function writeToSanity(input: {
     title: input.post.title,
     body: input.portableText,
     media: input.media,
+    orgId: input.orgId,
+    siteId: input.siteId,
+    wpPostId: String(input.post.id),
   });
 
   return { written: true };

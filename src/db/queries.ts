@@ -12,11 +12,18 @@ export function listSitesForOrg(orgId: string) {
 
 export async function createSite(
   orgId: string,
-  input: { name: string; wpUrl: string },
+  input: { name: string; wpUrl: string; confidenceThreshold?: number },
 ) {
   const [site] = await db
     .insert(sites)
-    .values({ orgId, name: input.name, wpUrl: input.wpUrl })
+    .values({
+      orgId,
+      name: input.name,
+      wpUrl: input.wpUrl,
+      ...(input.confidenceThreshold !== undefined
+        ? { confidenceThreshold: input.confidenceThreshold }
+        : {}),
+    })
     .returning();
 
   return site;
@@ -27,6 +34,16 @@ export async function getSiteForOrg(orgId: string, siteId: string) {
     .select()
     .from(sites)
     .where(and(eq(sites.orgId, orgId), eq(sites.id, siteId)))
+    .limit(1);
+
+  return site;
+}
+
+export async function getSiteById(siteId: string) {
+  const [site] = await db
+    .select()
+    .from(sites)
+    .where(eq(sites.id, siteId))
     .limit(1);
 
   return site;
@@ -78,6 +95,14 @@ export function listNeedsReviewForOrg(orgId: string) {
         eq(postRecords.status, "needs_review"),
       ),
     )
+    .orderBy(asc(postRecords.createdAt));
+}
+
+export function listPostRecordsForOrg(orgId: string) {
+  return db
+    .select()
+    .from(postRecords)
+    .where(eq(postRecords.orgId, orgId))
     .orderBy(asc(postRecords.createdAt));
 }
 
